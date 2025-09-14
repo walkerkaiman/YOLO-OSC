@@ -1,0 +1,39 @@
+# YOLO-OSC Webcam System .gitattributes
+
+# Set default behavior to automatically normalize line endings
+* text=auto
+
+# Python files should have LF line endings
+*.py text eol=lf
+
+# Configuration files should have LF line endings
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+config.json text eol=lf
+
+# Markdown files
+*.md text eol=lf
+
+# Scripts should have LF line endings
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# Binary files
+*.pt binary
+*.onnx binary
+*.engine binary
+*.jpg binary
+*.png binary
+*.bmp binary
+*.tiff binary
+*.log binary
+
+# Model files are binary
+models/* binary
+
+# Executables
+*.exe binary
+*.dll binary
+*.pyd binary
+

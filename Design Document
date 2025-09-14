@@ -1,0 +1,63 @@
+# YOLO → OSC Webcam — Design Document
+
+**Purpose:**
+This document fully specifies a Python program that captures a webcam feed, runs YOLO object detection to identify arbitrary objects, and transmits the detected bounding boxes via OSC. The program includes a web interface for configuration (OSC port, FPS, searched items, model selection from a folder), live camera feed with overlayed bounding boxes, and controls to re‑initialize the detection pipeline on demand.
+
+**Audience:**
+AI engineering agent / developer who will implement and test the system.
+
+---
+
+# 1. High‑level summary
+
+The system ingests video from a single webcam at up to 30 FPS, runs a YOLO model to detect objects at a user‑set FPS (≤30), overlays live bounding boxes on a web camera view, and sends for every processed frame an OSC message with all detected objects' positions and sizes. A web UI allows changing configuration at runtime: OSC destination (IP + port), OSC path, FPS, list of classes to filter for (searched items), and selecting a YOLO model file from a specified `models/` folder. Changing config can reinitialize the detector without restarting the whole app.
+
+Key features:
+
+* Real‑time YOLO inference throttled to a configurable FPS.
+* Live camera preview in the browser with rectangle overlays.
+* Web UI to change settings and hot‑swap models from `models/` directory.
+* OSC transmission of detections at selected FPS, including x/y, width/height in both pixel coords and normalized coords.
+* Robustness: graceful handling of missing models, webcam disconnects and reconnection, and model load errors.
+
+---
+
+# 2. Major components
+
+1. **Camera Capture Module** (Python/OpenCV)
+2. **YOLO Inference Module** (PyTorch / Ultralytics / ONNX optional)
+3. **OSC Sender Module** (python-osc)
+4. **Web Server & UI** (FastAPI + WebSockets + a simple React or plain JS frontend)
+5. **Controller / Orchestrator** (manages threads/processes and configuration state)
+6. **Config Manager** (reads/saves JSON config file; persists user options)
+7. **Model Manager** (lists models in `models/`, loads selected model, validates)
+8. **Health & Logging** (structured logs, error reporting, status API)
+
+---
+
+# 3. Technology choices & rationale
+
+* **Python 3.10+** — stable support and packages.
+* **OpenCV (cv2)** — capture webcam frames and image ops.
+* **YOLO Implementation** — **Ultralytics YOLOv8 (pip package `ultralytics`)** recommended for ease of switching between models and ONNX export; alternatively, support loading PyTorch `.pt` models or ONNX models. Use GPU (CUDA) when available, fallback to CPU.
+* **FastAPI** — lightweight async web framework, built‑in static files, and good WebSocket support.
+* **WebSockets** — for streaming frame overlays (MJPEG or base64 frames) and status updates; fallback to MJPEG endpoint if desired.
+* **python-osc** — well‑known OSC sender implementation.
+* **Uvicorn** — production ASGI server.
+* **React or Vanilla JS (frontend)** — user interface for controls, model list, and live feed overlay. Use HTML5 `<canvas>` to draw bounding boxes on top of the live feed.
+* **Concurrency model** — separate threads/processes: camera capture, inference worker, OSC sender, and web server. Use `asyncio` + `concurrent.futures.ThreadPoolExecutor` for mixing blocking IO (OpenCV) and async web server.
+
+---
+
+# 4. Data model and message formats
+
+## 4.1 Internal detection object
+
+```json
+{
+  "id": <int>,               // frame-unique detection id (incrementing per-frame index or detection index)
+  "class": "person",       // class label string
+  "class_id": 0,            // numeric class id
+  "confidence": 0.92,       // float 0..1
+  "bbox_px": [x, y, w, h],  // pixel coordinates: x,y top-left; w,h width
+```

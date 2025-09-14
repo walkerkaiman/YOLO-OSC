@@ -1,0 +1,39 @@
+{
+  "camera": {
+    "device_id": 0,
+    "width": 640,
+    "height": 480,
+    "fps": 30
+  },
+  "yolo": {
+    "model_path": "models/yolov8n.pt",
+    "confidence_threshold": 0.3050434782608696,
+    "detection_fps": 15,
+    "filter_classes": [
+      "bowl",
+      "wine glass",
+      "cup",
+      "fork",
+      "knife",
+      "spoon",
+      "bottle"
+    ],
+    "exclude_classes": []
+  },
+  "osc": {
+    "host": "192.168.4.21",
+    "port": 8000,
+    "path": "/detections"
+  },
+  "display": {
+    "show_bounding_boxes": true,
+    "show_confidence": true,
+    "show_class_names": true,
+    "window_name": "YOLO-OSC Lightweight"
+  },
+  "output": {
+    "save_frames": false,
+    "save_detections": false,
+    "log_detections": true
+  }
+}
